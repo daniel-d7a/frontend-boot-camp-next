@@ -1,6 +1,6 @@
 export default function ProductsCreatePage() {
 
-  throw new Error("create error")
+  // throw new Error("create error")
 
   return (
     <>

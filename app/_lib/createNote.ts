@@ -2,7 +2,7 @@
 
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
-import * as yup from "yup";
+import { noteSchema } from "./schemas/noteSchema";
 
 export type NoteFromState = {
   success: boolean;
@@ -13,26 +13,25 @@ export type NoteFromState = {
   };
 };
 
-const noteSchema = yup.object({
-  title: yup.string().required("title is required"),
-  content: yup.string().max(1000),
-});
+type Note = {
+  title: string;
+  content: string;
+};
 
-export async function createNote(_prev: any, data: FormData) {
-  const noteData = Object.fromEntries(data);
+async function createNote(data: Note) {
   // validation
   let validatedNote;
 
   try {
-    validatedNote = await noteSchema.validate(noteData);
+    validatedNote = await noteSchema.validate(data);
   } catch (e: any) {
     return {
       success: false,
       errors: {
         title: e?.message,
         content: e?.message,
+        main: "",
       },
-      error: "",
     };
   }
 
@@ -45,16 +44,30 @@ export async function createNote(_prev: any, data: FormData) {
   });
 
   const resData = await res.json();
+  console.log("res", resData);
+  
 
   if (!resData.ok) {
     return {
       success: false,
-      error: resData.error,
-      errors: { title: "", content: "" },
+      errors: {
+        title: "",
+        content: "",
+        main: resData.error,
+      },
     };
   }
 
-  updateTag("notes");
+  // updateTag("notes");
 
   return redirect("/notes");
+}
+
+export async function createNoteFromFormData(_prev: any, data: FormData) {
+  const noteData = Object.fromEntries(data) as Note;
+  return await createNote(noteData);
+}
+
+export async function createNoteFromObject(data: Note) {
+  return await createNote(data);
 }

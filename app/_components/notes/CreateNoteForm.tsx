@@ -1,42 +1,67 @@
 "use client";
 
-import { createNote } from "@/app/_lib/createNote";
-import { useFormState } from "react-dom";
-import CreateNoteButton from "./CreateNoteButton";
-import { useActionState } from "react";
+import { createNoteFromObject } from "@/app/_lib/createNote";
+import { noteSchema } from "@/app/_lib/schemas/noteSchema";
+import { Field, Form, Formik } from "formik";
 
 export default function CreateNoteForm() {
   /// loading state ✅
   // error state
 
-  const [state, action] = useActionState<any, FormData>(createNote, {});
-
-  console.log("state", state);
+  // const [state, action, isPending] = useActionState<any, FormData>(
+  //   createNoteFromFormData,
+  //   {},
+  // );
 
   return (
     <>
       <div className="bg-slate-800 p-4">
-        <form action={action} className="flex flex-col gap-4 items-start">
-          <label className="flex flex-col gap-2 w-full">
-            Title
-            <input
-              className="bg-slate-600 px-2 py-1 rounded-md"
-              name="title"
-            />
-            {state.errors?.title && <span>{state.errors.title}</span>}
-          </label>
-          <label className="flex flex-col gap-2 w-full">
-            Content
-            <textarea
-              className="bg-slate-600 px-2 py-1 rounded-md"
-              name="content"
-              rows={4}
-            ></textarea>
-            {state.errors?.content && <span>{state.errors.content}</span>}
-          </label>
-          <CreateNoteButton />
-        </form>
-        {typeof state.error == "string" && <span>{state.error}</span>}
+        <Formik
+          validationSchema={noteSchema}
+          initialValues={{ title: "", content: "", main: "" }}
+          onSubmit={async (values, { setErrors, resetForm }) => {
+            const result = await createNoteFromObject(values);
+            if (!result.success) {
+              setErrors(result.errors);
+            }
+            resetForm();
+          }}
+        >
+          {({ errors, isSubmitting }) => (
+            <>
+              <Form className="flex flex-col gap-4 items-start">
+                <label className="flex flex-col gap-2 w-full">
+                  Title
+                  <Field
+                    className="bg-slate-600 px-2 py-1 rounded-md"
+                    name="title"
+                    id="title"
+                  />
+                  {errors?.title && <span>{errors.title}</span>}
+                </label>
+                <label className="flex flex-col gap-2 w-full">
+                  Content
+                  <Field
+                    as="textarea"
+                    className="bg-slate-600 px-2 py-1 rounded-md"
+                    id="content"
+                    name="content"
+                    rows={4}
+                  />
+                  {errors?.content && <span>{errors.content}</span>}
+                </label>
+                <button
+                  type="submit"
+                  className="px-2 py-1 rounded-md bg-slate-700 cursor-pointer"
+                >
+                  {isSubmitting ? "creating..." : "create"}
+                </button>
+                {/* <CreateNoteButton /> */}
+              </Form>
+              {typeof errors?.main == "string" && <span>{errors?.main}</span>}
+            </>
+          )}
+        </Formik>
       </div>
     </>
   );

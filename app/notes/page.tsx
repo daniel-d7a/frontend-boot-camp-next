@@ -1,6 +1,12 @@
-import { cacheLife, cacheTag } from "next/cache";
+import { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import CreateNoteForm from "../_components/notes/CreateNoteForm";
+import { cookies } from "next/headers";
+
+export const metadata: Metadata = {
+  title: "Next app notes",
+};
 
 export default async function NotesPage({
   searchParams,
@@ -53,7 +59,9 @@ async function NotesList({ search }: { search: string }) {
   return (
     <ul>
       {notesData.notes.map((n) => (
-        <li key={n.id}>{n.title}</li>
+        <li className="py-3 px-1 hover:underline cursor-pointer" key={n.id}>
+          <Link prefetch href={`/notes/${n.id}`}>{n.title}</Link>
+        </li>
       ))}
     </ul>
   );
@@ -70,17 +78,19 @@ type Note = {
 };
 
 async function getNotes(search: string) {
-  "use cache";
-  cacheLife("seconds");
-  cacheTag("notes");
-
-  await new Promise((res) => setTimeout(res, 3000));
 
   const url = search.trim()
     ? `http://localhost:3000/api/notes?q=${search}`
     : "http://localhost:3000/api/notes";
 
-  const res = await fetch(url);
+  const token = (await cookies()).get("user_token")?.value
+  
+  const res = await fetch(url, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  
   const data = await res.json();
 
   return data as { notes: Note[] };
